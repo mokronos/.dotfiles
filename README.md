@@ -112,9 +112,10 @@ application menu; Battle.net manages its own and World of Warcraft's updates.
 
 ## Desktop power actions
 
-The Omarchy menu uses the stock Shutdown, Reboot, and Logout actions without
-custom browser preparation. From a terminal, use `omarchy system shutdown`,
-`omarchy system reboot`, or `omarchy system logout`.
+The personal desktop's Omarchy power menu quits Zen and waits for it to save
+all open browser windows before running Shutdown, Reboot, or Logout. Zen
+restores its last session at login. To use the same flow from a terminal, run
+`desktop-power shutdown`, `desktop-power reboot`, or `desktop-power logout`.
 
 ## Anker USB-C hub recovery (personal desktop)
 
