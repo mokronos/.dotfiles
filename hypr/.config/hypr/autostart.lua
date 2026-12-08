@@ -7,11 +7,21 @@ local apps = {
   { command = os.getenv("HOME") .. "/.local/bin/t3code-nightly", slot = 5 },
 }
 
-hl.on("hyprland.start", function()
-  for index, app in ipairs(apps) do
-    hl.timer(function()
-      local workspace = o.workspaces.workspace_id(hl.get_monitor("DP-1"), app.slot)
-      hl.exec_cmd(app.command, { workspace = workspace .. " silent" })
-    end, { type = "oneshot", timeout = 2000 + index * 600 })
-  end
-end)
+local M = {}
+
+function M.launch(index)
+  local app = apps[index]
+  local monitor = hl.get_monitor("DP-1") or hl.get_active_monitor()
+  local workspace = monitor and o.workspaces.workspace_id(monitor, app.slot) or app.slot
+  hl.exec_cmd(app.command, { workspace = workspace .. " silent" })
+end
+
+for index in ipairs(apps) do
+  o.exec_on_start(string.format(
+    "sleep %.1f && hyprctl eval 'require(\"hypr.autostart\").launch(%d)'",
+    2 + index * 0.6,
+    index
+  ))
+end
+
+return M
