@@ -1,27 +1,11 @@
 {
-  "theme": "dark",
+  "cleanupPeriodDays": 36500,
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
   },
   "permissions": {
-    "deny": [
-      "Read(~/.kube/**)",
-      "Edit(~/.kube/**)",
-      "Bash(kubectx)",
-      "Bash(kubectx *)",
-      "Bash(kubens)",
-      "Bash(kubens *)",
-      "Bash(kubectl config *)",
-      "Bash(* --kubeconfig*)",
-      "Bash(KUBECONFIG=*)",
-      "Bash(export KUBECONFIG*)",
-      "Bash(*~/.kube*)",
-      "Bash(*/.kube/*)",
-      "Bash(*$HOME/.kube*)",
-      "Bash(kubectl *secret*)"
-    ],
     "allow": [
       "Bash(kubectl get *)",
       "Bash(kubectl describe *)",
@@ -33,7 +17,28 @@
       "Bash(kubectl api-versions*)",
       "Bash(kubectl version*)",
       "Bash(kubectl auth can-i *)"
+    ],
+    "deny": [
+      "Read(~/.kube/**)",
+      "Edit(~/.kube/**)",
+      "Bash(*~/.kube*)",
+      "Bash(*/.kube/*)",
+      "Bash(*$HOME/.kube*)",
+      "Bash(kubectl *secret*)"
     ]
   },
-  "cleanupPeriodDays": 36500
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/kube-guard.py"
+          }
+        ]
+      }
+    ]
+  },
+  "theme": "dark"
 }
