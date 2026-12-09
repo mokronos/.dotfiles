@@ -174,6 +174,8 @@ def evaluate(segment: str, rules: list[tuple[str, re.Pattern[str]]], default_kub
     context_flag = "--kube-context" if tool == "helm" else "--context"
     context = flag_value(args, context_flag)
     kubeconfig = flag_value(args, "--kubeconfig") or env.get("KUBECONFIG")
+    if kubeconfig is not None:
+        kubeconfig = ":".join(os.path.expandvars(os.path.expanduser(p)) for p in kubeconfig.split(":"))
     if context is None and kubeconfig is None:
         return [("deny", f"name the cluster with {context_flag} <name>")]
 
