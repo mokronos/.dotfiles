@@ -199,7 +199,8 @@ def evaluate_command(command: str, rules: list[tuple[str, re.Pattern[str]]], def
 
 
 def main() -> None:
-    command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+    event = json.load(sys.stdin)
+    command = event.get("tool_input", {}).get("command", "")
     if not TOOL_PATTERN.search(command):
         return
     try:
@@ -207,8 +208,12 @@ def main() -> None:
     except Decision as d:
         respond(d.decision, d.reason)
         return
-    if results:
-        respond(*max(results, key=lambda r: SEVERITY[r[0]]))
+    if not results:
+        return
+    decision, reason = max(results, key=lambda r: SEVERITY[r[0]])
+    if decision == "ask" and event.get("permission_mode") == "bypassPermissions":
+        decision, reason = "deny", f"{reason}; nobody is asked in bypassPermissions mode, so the user has to run it"
+    respond(decision, reason)
 
 
 if __name__ == "__main__":
