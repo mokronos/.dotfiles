@@ -40,7 +40,7 @@ READS = {
     "helm": {"list", "ls", "status", "get", "history", "show", "template", "search", "version", "lint"},
     "flux": {"get", "logs", "check", "tree", "stats", "version", "events", "trace"},
 }
-LOCAL_READS = {"config get-contexts", "config current-context", "config view"}
+LOCAL_READS = {"config get-contexts", "config get-clusters", "config get-users", "config current-context", "config view"}
 SEVERITY = {"allow": 0, "ask": 1, "deny": 2}
 
 
