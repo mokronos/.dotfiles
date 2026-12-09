@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook that blocks Kubernetes commands targeting protected clusters.
+"""Claude Code PreToolUse hook that applies a per-cluster policy to Kubernetes commands.
 
-Protected clusters are listed in ~/.claude/kube-guard.local, one case-insensitive regex per line.
-A pattern matches against the command text and against the name, cluster, user and server
-of every context the command would use.
+Every Kubernetes command must name its cluster with --context (helm: --kube-context) or --kubeconfig.
+The cluster list is KUBECONFIG as a non-interactive zsh sees it (~/.zshenv).
+
+Policy: ~/.claude/kube-guard.local, one rule per line: `<mode> <regex>`. The case-insensitive regex
+matches the context name, cluster name, user or API server of the target. The first matching rule wins.
+  full       allow everything
+  read-only  allow reads, ask before anything else
+  deny       block everything
+Clusters without a matching rule are read-only. Secrets and raw kubeconfig credentials are always blocked.
 """
 
 import json
@@ -14,108 +20,193 @@ import subprocess
 import sys
 from pathlib import Path
 
-PATTERNS_FILE = Path.home() / ".claude" / "kube-guard.local"
-KUBE_TOOL = re.compile(r"(?<![\w-])(kubectl|kubectx|kubens|helm|k9s|stern|flux)(?![\w-])")
-CONTEXT_FLAG = re.compile(r"--(?:kube-)?context(?:=|\s+)(\S+)")
-KUBECONFIG_FLAG = re.compile(r"(?:--kubeconfig(?:=|\s+)|\bKUBECONFIG=)(\S+)")
-LOCAL_CONFIG_READ = re.compile(r"\bkubectl\s+config\s+(get-contexts|get-clusters|get-users|current-context|view)\b")
-RAW_CONFIG = re.compile(r"\bkubectl\s+config\s+view\b.*--(raw|flatten)\b")
-PREVIOUS_CONTEXT = re.compile(r"\bkubectx\s+-(\s|$|[;&|])")
+POLICY_FILE = Path.home() / ".claude" / "kube-guard.local"
+MODES = ("full", "read-only", "deny")
+TOOLS = {"kubectl", "helm", "k9s", "stern", "flux", "kubectx", "kubens"}
+TOOL_PATTERN = re.compile(r"(?<![\w-])(" + "|".join(TOOLS) + r")(?![\w-])")
+SEGMENT_SPLIT = re.compile(r"&&|\|\||\$\(|[;|\n`()]")
+WRAPPERS = {"sudo", "env", "command", "exec", "time", "nice", "watch", "xargs"}
+SHELLS = {"sh", "bash", "zsh"}
+VALUE_FLAGS = {
+    "-n", "--namespace", "--context", "--kube-context", "--kubeconfig", "--cluster", "--user", "-s", "--server",
+    "--as", "--as-group", "--request-timeout", "-l", "--selector", "-o", "--output", "-c", "--container",
+    "-f", "--filename", "--since", "--since-time", "--tail", "--field-selector", "--sort-by", "--revision",
+}
+READS = {
+    "kubectl": {
+        "get", "describe", "logs", "top", "events", "explain", "api-resources", "api-versions", "version",
+        "cluster-info", "diff", "wait", "auth can-i", "auth whoami", "rollout status", "rollout history",
+    },
+    "helm": {"list", "ls", "status", "get", "history", "show", "template", "search", "version", "lint"},
+    "flux": {"get", "logs", "check", "tree", "stats", "version", "events", "trace"},
+}
+LOCAL_READS = {"config get-contexts", "config current-context", "config view"}
+SEVERITY = {"allow": 0, "ask": 1, "deny": 2}
 
 
-def deny(reason: str) -> None:
-    json.dump(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": f"kube-guard: {reason}",
-            }
-        },
-        sys.stdout,
-    )
-    sys.exit(0)
+class Decision(Exception):
+    def __init__(self, decision: str, reason: str):
+        self.decision, self.reason = decision, reason
 
 
-def load_patterns() -> list[re.Pattern[str]]:
-    if not PATTERNS_FILE.exists():
+def respond(decision: str, reason: str) -> None:
+    output = {"hookEventName": "PreToolUse", "permissionDecision": decision, "permissionDecisionReason": f"kube-guard: {reason}"}
+    json.dump({"hookSpecificOutput": output}, sys.stdout)
+
+
+def load_policy() -> list[tuple[str, re.Pattern[str]]]:
+    if not POLICY_FILE.exists():
         return []
-    lines = (line.strip() for line in PATTERNS_FILE.read_text().splitlines())
-    return [re.compile(line, re.IGNORECASE) for line in lines if line and not line.startswith("#")]
+    rules = []
+    for line in POLICY_FILE.read_text().splitlines():
+        mode, _, pattern = line.strip().partition(" ")
+        if not mode or mode.startswith("#"):
+            continue
+        if mode not in MODES or not pattern.strip():
+            raise Decision("deny", f"invalid rule '{line.strip()}' in {POLICY_FILE}")
+        rules.append((mode, re.compile(pattern.strip(), re.IGNORECASE)))
+    return rules
 
 
-def unquote(value: str) -> str:
-    return os.path.expanduser(os.path.expandvars(shlex.split(value)[0] if value[0] in "'\"" else value))
+def shell_kubeconfig() -> str:
+    return subprocess.run(["zsh", "-c", 'print -rn -- "$KUBECONFIG"'], capture_output=True, text=True, timeout=5).stdout
 
 
-def kubeconfig_view(kubeconfig: str | None) -> dict:
-    env = dict(os.environ)
-    if kubeconfig:
-        env["KUBECONFIG"] = kubeconfig
+def kubeconfig_view(kubeconfig: str) -> dict:
     result = subprocess.run(
-        ["kubectl", "config", "view", "-o", "json"], env=env, capture_output=True, text=True, timeout=10
+        ["kubectl", "config", "view", "-o", "json"],
+        env={**os.environ, "KUBECONFIG": kubeconfig},
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
     if result.returncode != 0:
-        deny(f"could not read kubeconfig to resolve the target cluster: {result.stderr.strip()}")
+        raise Decision("deny", f"could not read kubeconfig: {result.stderr.strip()}")
     return json.loads(result.stdout)
 
 
-def context_identity(config: dict, context_name: str) -> list[str]:
+def identity(config: dict, context_name: str) -> list[str] | None:
     context = next((c for c in config.get("contexts") or [] if c["name"] == context_name), None)
     if context is None:
-        return [context_name]
+        return None
     cluster_name = context["context"].get("cluster", "")
     cluster = next((c for c in config.get("clusters") or [] if c["name"] == cluster_name), {})
-    return [
-        context_name,
-        cluster_name,
-        context["context"].get("user", ""),
-        cluster.get("cluster", {}).get("server", ""),
-    ]
+    return [context_name, cluster_name, context["context"].get("user", ""), cluster.get("cluster", {}).get("server", "")]
 
 
-def previous_context() -> str:
-    state = Path.home() / ".kube" / "kubectx"
-    return state.read_text().strip() if state.exists() else ""
+def tokenize(segment: str) -> list[str]:
+    try:
+        return shlex.split(segment)
+    except ValueError:
+        return segment.split()
+
+
+def command_word(tokens: list[str]) -> tuple[int, dict[str, str]]:
+    env, i = {}, 0
+    while i < len(tokens):
+        token = tokens[i]
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", token):
+            key, value = token.split("=", 1)
+            env[key] = value
+        elif token == "mise" and "--" in tokens[i:]:
+            i = tokens.index("--", i)
+        elif Path(token).name not in WRAPPERS and not token.startswith("-"):
+            return i, env
+        i += 1
+    return len(tokens), env
+
+
+def flag_value(args: list[str], name: str) -> str | None:
+    for i, arg in enumerate(args):
+        if arg == name and i + 1 < len(args):
+            return args[i + 1]
+        if arg.startswith(name + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def positionals(args: list[str]) -> list[str]:
+    result, skip = [], False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg.startswith("-"):
+            skip = arg in VALUE_FLAGS
+        else:
+            result.append(arg)
+    return result
+
+
+def verb(args: list[str]) -> str | None:
+    words = positionals(args)
+    if not words:
+        return None
+    return " ".join(words[:2]) if words[0] in ("auth", "rollout", "config") else words[0]
+
+
+def is_read(tool: str, args: list[str]) -> bool:
+    return tool == "stern" or verb(args) in READS.get(tool, set())
+
+
+def evaluate(segment: str, rules: list[tuple[str, re.Pattern[str]]], default_kubeconfig: str) -> list[tuple[str, str]]:
+    tokens = tokenize(segment)
+    index, env = command_word(tokens)
+    if index >= len(tokens):
+        return []
+    name, args = Path(tokens[index]).name, tokens[index + 1 :]
+    if name in SHELLS and "-c" in args and args.index("-c") + 1 < len(args):
+        return evaluate_command(args[args.index("-c") + 1], rules, default_kubeconfig)
+    if name not in TOOLS:
+        return []
+    tool = name
+
+    if tool in ("kubectx", "kubens"):
+        return [("ask", f"{tool} changes the default context of every shell; name the cluster with --context instead")]
+    if tool == "kubectl" and re.search(r"\bsecrets?\b", segment):
+        return [("deny", "reading or changing Secrets is not allowed")]
+    if re.search(r"--(raw|flatten)\b", segment):
+        return [("deny", "printing raw kubeconfig credentials is not allowed")]
+    if tool == "kubectl" and (verb(args) in LOCAL_READS or args == ["version", "--client"]):
+        return [("allow", "local kubeconfig read")]
+    if tool == "kubectl" and verb(args) and verb(args).startswith("config"):
+        return [("ask", "changes the local kubeconfig")]
+
+    context_flag = "--kube-context" if tool == "helm" else "--context"
+    context = flag_value(args, context_flag)
+    kubeconfig = flag_value(args, "--kubeconfig") or env.get("KUBECONFIG")
+    if context is None and kubeconfig is None:
+        return [("deny", f"name the cluster with {context_flag} <name>")]
+
+    config = kubeconfig_view(kubeconfig or default_kubeconfig)
+    target = context or config.get("current-context", "")
+    values = identity(config, target)
+    if values is None:
+        known = ", ".join(c["name"] for c in config.get("contexts") or [])
+        return [("deny", f"unknown context '{target}'; known: {known}")]
+
+    mode = next((m for m, p in rules if any(p.search(v) for v in values)), "read-only")
+    if mode == "deny":
+        return [("deny", f"'{target}' is blocked")]
+    if mode == "full" or is_read(tool, args):
+        return [("allow", f"'{target}' ({mode})")]
+    return [("ask", f"'{target}' is read-only for Claude; this command changes it")]
+
+
+def evaluate_command(command: str, rules: list[tuple[str, re.Pattern[str]]], default_kubeconfig: str) -> list[tuple[str, str]]:
+    return [r for s in SEGMENT_SPLIT.split(command) if TOOL_PATTERN.search(s) for r in evaluate(s, rules, default_kubeconfig)]
 
 
 def main() -> None:
-    event = json.load(sys.stdin)
-    command = event.get("tool_input", {}).get("command", "")
-    if not KUBE_TOOL.search(command):
+    command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+    if not TOOL_PATTERN.search(command):
         return
-
-    if RAW_CONFIG.search(command):
-        deny("printing raw kubeconfig credentials is not allowed")
-
-    patterns = load_patterns()
-    if not patterns:
+    try:
+        results = evaluate_command(command, load_policy(), shell_kubeconfig())
+    except Decision as d:
+        respond(d.decision, d.reason)
         return
-
-    def protected(value: str) -> bool:
-        return any(p.search(value) for p in patterns)
-
-    if protected(command):
-        deny("the command references a protected cluster")
-
-    if PREVIOUS_CONTEXT.search(command) and protected(previous_context()):
-        deny("`kubectx -` would switch to a protected cluster")
-
-    kubeconfigs = [unquote(v) for v in KUBECONFIG_FLAG.findall(command)] or [None]
-    contexts = [unquote(v) for v in CONTEXT_FLAG.findall(command)]
-    only_reads_local_config = not contexts and all(
-        LOCAL_CONFIG_READ.search(segment) or not KUBE_TOOL.search(segment)
-        for segment in re.split(r"&&|\|\||[;|\n]", command)
-    )
-    if only_reads_local_config:
-        return
-
-    for kubeconfig in kubeconfigs:
-        config = kubeconfig_view(kubeconfig)
-        targets = contexts or [config.get("current-context", "")]
-        for target in targets:
-            if any(protected(value) for value in context_identity(config, target)):
-                deny(f"context '{target}' points to a protected cluster")
+    if results:
+        respond(*max(results, key=lambda r: SEVERITY[r[0]]))
 
 
 if __name__ == "__main__":

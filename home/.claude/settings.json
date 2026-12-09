@@ -6,25 +6,12 @@
     "sessionUrl": false
   },
   "permissions": {
-    "allow": [
-      "Bash(kubectl get *)",
-      "Bash(kubectl describe *)",
-      "Bash(kubectl logs *)",
-      "Bash(kubectl top *)",
-      "Bash(kubectl events *)",
-      "Bash(kubectl explain *)",
-      "Bash(kubectl api-resources*)",
-      "Bash(kubectl api-versions*)",
-      "Bash(kubectl version*)",
-      "Bash(kubectl auth can-i *)"
-    ],
     "deny": [
       "Read(~/.kube/**)",
       "Edit(~/.kube/**)",
       "Bash(*~/.kube*)",
       "Bash(*/.kube/*)",
-      "Bash(*$HOME/.kube*)",
-      "Bash(kubectl *secret*)"
+      "Bash(*$HOME/.kube*)"
     ]
   },
   "hooks": {
