@@ -26,4 +26,3 @@ o.bind("SUPER + SHIFT + SPACE", "Swap workspaces between monitors", swap_workspa
 o.bind("SUPER + H", "Move workspace to left monitor", o.workspaces.move_to_monitor("l"))
 o.bind("SUPER + L", "Move workspace to right monitor", o.workspaces.move_to_monitor("r"))
 o.rebind("ALT + SPACE", "Hex dictation", hl.dsp.global("anomaly.hex:dictation"))
-
