@@ -92,6 +92,31 @@ workspace 5. The old `t3code.service` web server is no longer used.
 Do not install `t3code-nightly-bin` alongside this launcher: the extracted
 Arch package disables T3's built-in Linux updater.
 
+## Emergency remote access (personal desktop)
+
+The root disk is encrypted, so a reboot needs the passphrase on site. These keep
+the running session reachable from other tailnet devices instead.
+
+Tailscale SSH needs no SSH server or keys:
+
+```shell
+sudo tailscale set --ssh
+```
+
+Connect with `ssh <user>@<machine>` from another tailnet device. The tailnet
+policy decides whether connections need a browser re-check.
+
+`wayvnc.service` shares the DP-2 output over VNC on the machine's Tailscale
+address only. Install and enable it once:
+
+```shell
+omarchy pkg add wayvnc
+systemctl --user enable --now wayvnc.service
+```
+
+`t3code-restart` closes the T3 Code desktop app and launches it again in the
+Hyprland session. It runs detached, so it works from SSH and from a T3 thread.
+
 ## WowUp-CF
 
 The personal desktop uses the official [WowUp-CF Linux AppImage](https://github.com/WowUp/WowUp.CF/releases/latest)
