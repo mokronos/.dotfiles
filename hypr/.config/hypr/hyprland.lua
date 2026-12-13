@@ -14,3 +14,10 @@ o.window("discord", { workspace = "4 silent" })
 o.window("t3code", { workspace = "5 silent" })
 o.window("^valheim\\.x86_64$", { render_unfocused = true })
 o.window({ initial_title = "^World of Warcraft$" }, { render_unfocused = true })
+-- BEGIN io.github.fabiopbarbieri.classic-workspaces
+do
+  local path = os.getenv("HOME") .. "/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/hypr/classic-workspaces.lua"
+  local file = io.open(path, "r")
+  if file then file:close(); dofile(path) end
+end
+-- END io.github.fabiopbarbieri.classic-workspaces

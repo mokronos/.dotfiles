@@ -33,4 +33,9 @@
   "system.logout": {"icon":"󰍃","label":"Logout","action":"$HOME/.local/bin/desktop-power logout"},
   "system.reboot": {"icon":"󰜉","label":"Reboot","action":"$HOME/.local/bin/desktop-power reboot"},
   "system.shutdown": {"icon":"󰐥","label":"Shutdown","action":"$HOME/.local/bin/desktop-power shutdown"}
+  // BEGIN io.github.fabiopbarbieri.classic-workspaces
+  "setup.workspaces": {"icon":"󱂬","label":"Workspaces","when":"[[ -x $HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode ]]"},
+  "setup.workspaces.classic": {"icon":"󰕰","label":"Classic","description":"One global set of workspaces 1-10","when":"[[ -x $HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode ]]","checked":"[[ $($HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode status) == classic ]]","action":"$HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode classic"},
+  "setup.workspaces.per-monitor": {"icon":"󰍹","label":"4.5 Workspaces","description":"Each monitor has its own workspaces 1-10","when":"[[ -x $HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode ]]","checked":"[[ $($HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode status) == 4.5 ]]","action":"$HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces/bin/mode 4.5"},
+  // END io.github.fabiopbarbieri.classic-workspaces
 }

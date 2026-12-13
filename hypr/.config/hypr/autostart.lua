@@ -1,19 +1,17 @@
 -- Ghostty's config starts Herdr; xdg-terminal-exec would resolve to Foot.
 local apps = {
-  { command = "ghostty", slot = 1 },
-  { command = "zen-browser", slot = 1 },
-  { command = "steam", slot = 3 },
-  { command = "discord", slot = 4 },
-  { command = os.getenv("HOME") .. "/.local/bin/t3code-nightly", slot = 5 },
+  { command = "ghostty", workspace = 1 },
+  { command = "zen-browser", workspace = 1 },
+  { command = "steam", workspace = 3 },
+  { command = "discord", workspace = 4 },
+  { command = os.getenv("HOME") .. "/.local/bin/t3code-nightly", workspace = 5 },
 }
 
 local M = {}
 
 function M.launch(index)
   local app = apps[index]
-  local monitor = hl.get_monitor("DP-1") or hl.get_active_monitor()
-  local workspace = monitor and o.workspaces.workspace_id(monitor, app.slot) or app.slot
-  hl.exec_cmd(app.command, { workspace = workspace .. " silent" })
+  hl.exec_cmd(app.command, { workspace = app.workspace .. " silent" })
 end
 
 for index in ipairs(apps) do
