@@ -106,8 +106,9 @@ sudo tailscale set --ssh
 Connect with `ssh <user>@<machine>` from another tailnet device. The tailnet
 policy decides whether connections need a browser re-check.
 
-`wayvnc.service` shares the DP-2 output over VNC on the machine's Tailscale
-address only. Install and enable it once:
+`wayvnc.service` shares one output (DP-2 at start) over VNC on the machine's Tailscale
+address only. Super + Alt + V switches the shared output to the next monitor.
+Install and enable it once:
 
 ```shell
 omarchy pkg add wayvnc

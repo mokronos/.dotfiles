@@ -1,3 +1,5 @@
+o.bind("SUPER + ALT + V", "Switch VNC to the next monitor", "wayvncctl output-cycle")
+
 -- SUPER+SHIFT+SPACE is a Quattro bar toggle by default; use it for workspace swapping instead.
 hl.unbind("SUPER + SHIFT + SPACE")
 hl.unbind("SUPER + L")
