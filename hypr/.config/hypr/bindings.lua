@@ -5,3 +5,6 @@ o.bind("SUPER + SHIFT + SPACE", "Swap workspaces between monitors", hl.dsp.works
 o.bind("SUPER + H", "Move workspace to left monitor", hl.dsp.workspace.move({ monitor = "l" }))
 o.bind("SUPER + L", "Move workspace to right monitor", hl.dsp.workspace.move({ monitor = "r" }))
 o.rebind("ALT + SPACE", "Hex dictation", hl.dsp.global("anomaly.hex:dictation"))
+
+o.rebind("SUPER + G", "Switch keyboard layout", "hyprctl switchxkblayout all next")
+hl.unbind("ALT + Alt_R")
