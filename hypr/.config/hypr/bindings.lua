@@ -6,5 +6,12 @@ o.bind("SUPER + H", "Move workspace to left monitor", hl.dsp.workspace.move({ mo
 o.bind("SUPER + L", "Move workspace to right monitor", hl.dsp.workspace.move({ monitor = "r" }))
 o.rebind("ALT + SPACE", "Hex dictation", hl.dsp.global("anomaly.hex:dictation"))
 
+-- Dictation keys from before Alt + Space and Right Alt became the defaults.
+-- Remove these lines to give the keys back to applications.
+if o.dictation_installed and o.dictation_installed() then
+  o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+  o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
+end
+
 o.rebind("SUPER + G", "Switch keyboard layout", "hyprctl switchxkblayout all next")
 hl.unbind("ALT + Alt_R")
