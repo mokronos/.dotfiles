@@ -1,7 +1,13 @@
+-- The main PC already swaps Caps Lock and Escape outside Hyprland; swapping here too would undo it.
+local kb_options = "shift:both_capslock_cancel"
+if require("hypr.pc").is_i5_pc then
+  kb_options = "caps:swapescape," .. kb_options
+end
+
 hl.config({
   input = {
     kb_layout = "us,de",
-    kb_options = "shift:both_capslock_cancel",
+    kb_options = kb_options,
     repeat_rate = 40,
     repeat_delay = 600,
     numlock_by_default = true,
