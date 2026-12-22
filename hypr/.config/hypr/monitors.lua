@@ -4,9 +4,9 @@
 -- Choices made in Omarchy's display panel are saved per PC and win over this file.
 hl.env("GDK_SCALE", "1")
 
--- i5-750 PC: Samsung TV/monitor on the left, 144 Hz ASUS on the right.
+-- i5-750 PC: Samsung TV above, 144 Hz ASUS centered below it.
 hl.monitor({ output = "desc:Samsung Electric Company SAMSUNG", mode = "1920x1080@60", position = "0x0", scale = 1 })
-hl.monitor({ output = "desc:Ancor Communications Inc VG248", mode = "1920x1080@144", position = "1920x0", scale = 1 })
+hl.monitor({ output = "desc:Ancor Communications Inc VG248", mode = "1920x1080@144", position = "0x1080", scale = 1 })
 
 -- Main desktop. These still use ports; replace them with desc: rules when on that
 -- PC. Until then the check below keeps them (above all the disabled HDMI
