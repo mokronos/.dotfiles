@@ -11,7 +11,7 @@ local M = {}
 
 function M.launch(index)
   local app = apps[index]
-  hl.exec_cmd(app.command, { workspace = app.workspace .. " silent" })
+  hl.exec_cmd(app.command, { workspace = require("hypr.workspaces").id(app.workspace) .. " silent" })
 end
 
 for index in ipairs(apps) do
