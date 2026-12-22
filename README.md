@@ -16,6 +16,14 @@ chmod +x install
 ./install
 ```
 
+## Several PCs, one branch
+
+- **Monitors:** match by description (`desc:Make Model`) in `monitors.lua`, so
+  rules for monitors that aren't plugged in do nothing.
+- **Other Hyprland differences:** use `require("hypr.pc")`.
+- **Unwanted packages:** list them in the untracked `~/.dotfiles/skip.local`, one
+  per line; `./install` leaves them out.
+
 ## Private machine configuration
 
 All branches of this repository are public. Keep company identities, private

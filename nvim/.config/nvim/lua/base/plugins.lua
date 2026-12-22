@@ -68,13 +68,6 @@ require('lazy').setup({
             'FelipeLema/cmp-async-path',
             'hrsh7th/cmp-cmdline',
             'hrsh7th/cmp-buffer',
-            -- {
-            --     'zbirenbaum/copilot-cmp',
-            --     config = function()
-            --         require('copilot_cmp').setup()
-            --     end,
-            -- },
-
             -- Adds a number of user-friendly snippets
             'rafamadriz/friendly-snippets',
 
@@ -154,32 +147,12 @@ require('lazy').setup({
     -- Better undo
     'mbbill/undotree',
 
-    -- LLM completion
-    { 'zbirenbaum/copilot.lua',         enabled = false },
-    { "supermaven-inc/supermaven-nvim", enabled = true },
-    -- {
-    --     "Exafunction/codeium.vim",
-    --     event = 'BufEnter'
-    -- },
-
     -- markdown
     {
         "iamcco/markdown-preview.nvim",
         cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
         ft = { "markdown" },
         build = function() vim.fn["mkdp#util#install"]() end,
-    },
-
-    -- jupyter
-    {
-        'luk400/vim-jukit',
-        -- need to run these before the plugin loads, would rather have them in
-        -- the seperate config file, like just require the file here
-        -- but doesnt work bc of pathing somehow
-        init = function()
-            vim.g.jukit_mappings = 0
-        end,
-        ft = { "python", "ipynb" },
     },
 
     {
@@ -191,55 +164,6 @@ require('lazy').setup({
             "nvim-telescope/telescope.nvim", -- For picking b/w different remote methods
         },
         config = true,
-    },
-
-    -- ai, getting tiktoken_core error, not sure if it doens't work because of that
-    {
-        "yetone/avante.nvim",
-        event = "VeryLazy",
-        lazy = false,
-        enabled = false,
-        version = false, -- set this if you want to always pull the latest change
-        opts = {
-            provider = "copilot",
-        },
-        -- if you want to build from source then do `make BUILD_FROM_SOURCE=true`
-        build = "make",
-        -- build = "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false" -- for windows
-        dependencies = {
-            "nvim-treesitter/nvim-treesitter",
-            "stevearc/dressing.nvim",
-            "nvim-lua/plenary.nvim",
-            "MunifTanjim/nui.nvim",
-            --- The below dependencies are optional,
-            "nvim-tree/nvim-web-devicons", -- or echasnovski/mini.icons
-            "zbirenbaum/copilot.lua",      -- for providers='copilot'
-            {
-                -- support for image pasting
-                "HakonHarnes/img-clip.nvim",
-                event = "VeryLazy",
-                opts = {
-                    -- recommended settings
-                    default = {
-                        embed_image_as_base64 = false,
-                        prompt_for_file_name = false,
-                        drag_and_drop = {
-                            insert_mode = true,
-                        },
-                        -- required for Windows users
-                        use_absolute_path = true,
-                    },
-                },
-            },
-            {
-                -- Make sure to set this up properly if you have lazy=true
-                'MeanderingProgrammer/render-markdown.nvim',
-                opts = {
-                    file_types = { "markdown", "Avante" },
-                },
-                ft = { "markdown", "Avante" },
-            },
-        },
     },
 
     -- {

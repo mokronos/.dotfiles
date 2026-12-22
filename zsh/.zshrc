@@ -40,27 +40,12 @@ alias ls="ls -A --color=auto"
 alias actv="source .venv/bin/activate"
 
 
-alias o="cd /mnt/c/vault"
-
-# Install Ruby Gems to ~/gems
-export GEM_HOME="$HOME/gems"
-export PATH="$HOME/gems/bin:$PATH"
-
 # add stuff to path
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 
 # add dotfile scripts to path
 export PATH="$HOME/.dotfiles/scripts:$PATH"
-
-# export PATH="/mnt/c/Windows/system32:$PATH"
- 
-# copilot aliases
-# eval "$(github-copilot-cli alias -- "$0")"
-
-# modular (mojo)
-export MODULAR_HOME="$HOME/mokronos/.modular"
-export PATH="$HOME/.modular/pkg/packages.modular.com_mojo/bin:$PATH"
 
 # make ctrl-p act like up arrow (take typed text into account)
 autoload -U up-line-or-beginning-search
@@ -69,11 +54,6 @@ zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
 bindkey "^P" up-line-or-beginning-search # Up
 bindkey "^N" down-line-or-beginning-search # Down
-
-# cuda paths
-export PATH="/usr/local/cuda-12.4/bin:$PATH"
-export LD_LIBRARY_PATH="/usr/local/cuda-12.4/lib64:$LD_LIBRARY_PATH"
-export PATH="/usr/lib/wsl/lib/:$PATH"
 
 # pnpm
 export PNPM_HOME="/home/mokronos/.local/share/pnpm"
@@ -100,11 +80,6 @@ export PATH="$PATH:/home/mokronos/google-home-cli"
 # Disable Bun AI agent rule file generation
 export BUN_AGENT_RULE_DISABLED=1
 export CLAUDE_CODE_AGENT_RULE_DISABLED=1
-
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
-
-# Pi
-export PATH="/home/mokronos/.local/share/mise/installs/node/25.2.1/bin:$PATH"
 
 # Keep Herdr tab names in sync with the foreground process.
 for _f in ${HOME}/.config/herdr/plugins/github/herdr-automatic-rename-*/shell/hook.zsh(N); do

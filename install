@@ -7,7 +7,6 @@ STOW_FOLDERS=(
   bin
   btop
   ckb-next
-  cursor
   fastfetch
   ghostty
   git
@@ -19,12 +18,32 @@ STOW_FOLDERS=(
   scripts
   starship
   systemd
-  tmux
   xdg
   zsh
 )
 
 CRITICAL_FOLDERS=(hypr)
+
+# Packages this PC doesn't want, one name per line in the untracked skip.local.
+# "omarchy" skips copying the Omarchy shell config and its workspaces plugin.
+SKIP=()
+if [[ -f "$DOTFILES/skip.local" ]]; then
+  mapfile -t SKIP < <(grep -vE '^[[:space:]]*(#|$)' "$DOTFILES/skip.local")
+fi
+
+is_skipped() {
+  local name
+  for name in "${SKIP[@]}"; do
+    [[ "$name" == "$1" ]] && return 0
+  done
+  return 1
+}
+
+for index in "${!STOW_FOLDERS[@]}"; do
+  if is_skipped "${STOW_FOLDERS[$index]}"; then
+    unset "STOW_FOLDERS[$index]"
+  fi
+done
 MODE="${1:-install}"
 
 is_critical_folder() {
@@ -94,8 +113,9 @@ apply_all() {
 
   # Quattro loads user plugins from real files and rejects symlinked plugin
   # directories, so keep this tracked config synchronized by copying it.
-  mkdir -p "$HOME/.config/omarchy"
-  cp -a "$DOTFILES/omarchy/.config/omarchy/." "$HOME/.config/omarchy/"
+  if ! is_skipped omarchy; then
+    sync_omarchy
+  fi
 
   if [[ "$dry_run" != "true" ]]; then
     link_skills
@@ -111,7 +131,7 @@ apply_all() {
       echo "herdr not found; skipping Herdr plugin installation"
     fi
 
-    if command -v omarchy >/dev/null 2>&1; then
+    if ! is_skipped omarchy && command -v omarchy >/dev/null 2>&1; then
       if [[ ! -d "$HOME/.config/omarchy/plugins/io.github.fabiopbarbieri.classic-workspaces" ]]; then
         omarchy plugin add https://github.com/fabiopbarbieri/omarchy-classic-workspaces --yes
       fi

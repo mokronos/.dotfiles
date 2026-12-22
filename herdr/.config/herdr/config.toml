@@ -16,10 +16,10 @@ split_horizontal = "prefix+\""
 split_vertical = "prefix+%"
 new_tab = ""
 
-focus_pane_left = "prefix+h"
-focus_pane_down = "prefix+j"
-focus_pane_up = "prefix+k"
-focus_pane_right = "prefix+l"
+focus_pane_left = ["prefix+h", "ctrl+alt+left"]
+focus_pane_down = ["prefix+j", "ctrl+alt+down"]
+focus_pane_up = ["prefix+k", "ctrl+alt+up"]
+focus_pane_right = ["prefix+l", "ctrl+alt+right"]
 
 new_workspace = "prefix+shift+s"
 workspace_picker = ["prefix+shift+w", "prefix+shift+l"]
@@ -31,6 +31,23 @@ settings = "prefix+comma"
 close_tab = "prefix+q"
 detach = "prefix+shift+q"
 close_pane = "prefix+shift+x"
+
+# From Omarchy's Herdr config, where the keys were still free.
+help = "prefix+?"
+copy_mode = "prefix+["
+zoom = "prefix+z"
+last_pane = "prefix+;"
+resize_pane_left = "ctrl+alt+shift+left"
+resize_pane_down = "ctrl+alt+shift+down"
+resize_pane_up = "ctrl+alt+shift+up"
+resize_pane_right = "ctrl+alt+shift+right"
+switch_tab = ["prefix+1..9", "alt+1..9"]
+previous_tab = ["prefix+p", "alt+left"]
+next_tab = ["prefix+n", "alt+right"]
+move_tab_previous = "alt+shift+left"
+move_tab_next = "alt+shift+right"
+previous_workspace = ["prefix+shift+p", "alt+up"]
+next_workspace = ["prefix+shift+n", "alt+down"]
 
 [[keys.command]]
 key = "prefix+w"
@@ -73,6 +90,11 @@ height = "80%"
 [ui]
 accent = "#5eacd3"
 prompt_new_tab_name = false
+tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
 
 [ui.sound]
 enabled = false
+
+[update]
+# pacman updates herdr on Omarchy.
+version_check = false
