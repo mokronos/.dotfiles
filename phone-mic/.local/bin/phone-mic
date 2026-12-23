@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Expose the USB-connected phone as a PipeWire microphone. Ctrl+C stops it."""
+import collections, fcntl, os, shutil, signal, socket, struct, subprocess, sys, termios, threading, time
+
+ADB = shutil.which("adb") or os.path.expanduser("~/.local/share/phone-mic/adb")
+SOCK = os.path.join(os.environ["XDG_RUNTIME_DIR"], "phone-mic.sock")
+RATE, BYTES_PER_SEC = 44100, 88200
+CUSHION = BYTES_PER_SEC // 10      # hold 100 ms before playing, to ride out USB bursts
+MAX_BACKLOG = BYTES_PER_SEC // 8  # beyond the pipe, drop old audio so delay can't build up
+
+
+def pipe_empty(pipe):
+    return struct.unpack("i", fcntl.ioctl(pipe, termios.FIONREAD, bytes(4)))[0] == 0
+
+
+def adb(*args):
+    try:
+        return subprocess.run([ADB, *args], capture_output=True, text=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 1, "", "adb timed out")
+
+
+def pump(conn):
+    """Copy phone audio to the virtual mic until the phone goes away."""
+    player = subprocess.Popen(
+        ["pw-cat", "-p", "--raw", "--rate", str(RATE), "--channels", "1", "--channel-map", "mono",
+         "--format", "s16", "--latency", "20ms",
+         "-P", "{ node.name=phone_mic_feed node.autoconnect=false }", "-"], stdin=subprocess.PIPE, bufsize=0)
+    fcntl.fcntl(player.stdin, fcntl.F_SETPIPE_SZ, 16384)
+    # Link by hand: automatic routing would also play the mic on the speakers.
+    for _ in range(50):
+        if subprocess.run(["pw-link", "phone_mic_feed:output_MONO", "phone_mic:input_MONO"],
+                          capture_output=True).returncode == 0:
+            break
+        time.sleep(0.1)
+    else:
+        player.kill()
+        sys.exit("Could not connect the phone audio to Phone Mic.")
+    queue, ready, done, size = collections.deque(), threading.Condition(), False, 0
+
+    def writer():
+        nonlocal size
+        while True:
+            with ready:
+                if not queue and not done:
+                    ready.wait_for(lambda: queue or done)
+                    if pipe_empty(player.stdin):  # ran dry: refill the cushion first
+                        ready.wait_for(lambda: size >= CUSHION or done)
+                if done:
+                    return
+                data = queue.popleft()
+                size -= len(data)
+            try:
+                player.stdin.write(data)
+            except OSError:
+                conn.close()
+                return
+
+    thread = threading.Thread(target=writer, daemon=True)
+    thread.start()
+    got, odd = 0, b""
+    try:
+        while player.poll() is None:
+            data = odd + conn.recv(4096)
+            if len(data) == len(odd):
+                break
+            cut = len(data) & ~1  # keep 16-bit samples whole
+            data, odd = data[:cut], data[cut:]
+            if not data:
+                continue
+            if not got:
+                print("Phone connected: 'Phone Mic' is live.", flush=True)
+            got += len(data)
+            with ready:
+                queue.append(data)
+                size += len(data)
+                while size > MAX_BACKLOG:
+                    size -= len(queue.popleft())
+                ready.notify()
+    except OSError:
+        pass
+    finally:
+        with ready:
+            done = True
+            ready.notify()
+        player.kill()
+        player.wait()
+    return got
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    if "phone_mic" in subprocess.run(["pactl", "list", "short", "sources"],
+                                     capture_output=True, text=True).stdout:
+        sys.exit("Phone Mic already exists; is phone-mic already running?")
+    module = subprocess.check_output(
+        ["pactl", "load-module", "module-null-sink", "media.class=Audio/Source/Virtual",
+         "sink_name=phone_mic", "channel_map=mono", f"rate={RATE}",
+         "sink_properties=device.description=Phone-Mic"], text=True).strip()
+    waiting = False
+    try:
+        while True:
+            got = 0
+            if adb("-d", "get-state").stdout.strip() == "device":
+                adb("-d", "shell", "am", "start", "-n", "local.usbmic/.Main")
+                adb("-d", "forward", f"localfilesystem:{SOCK}", "localabstract:usbmic")
+                time.sleep(1)
+                try:
+                    with socket.socket(socket.AF_UNIX) as conn:
+                        conn.settimeout(5)
+                        conn.connect(SOCK)
+                        got = pump(conn)
+                except OSError:
+                    pass
+            if got or not waiting:
+                print("Waiting for the phone...", flush=True)
+            waiting = True
+            time.sleep(2)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        adb("-d", "forward", "--remove", f"localfilesystem:{SOCK}")
+        subprocess.run(["pactl", "unload-module", module])
+
+
+main()
