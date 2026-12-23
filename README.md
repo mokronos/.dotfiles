@@ -84,6 +84,18 @@ systemctl --user daemon-reload
 systemctl --user restart hex.service
 ```
 
+## Phone microphone
+
+The `phone-mic` package turns an old Android phone (4.4) on USB into the
+PipeWire source "Phone-Mic". The phone needs USB debugging and the small app in
+`phone-mic/.local/share/phone-mic/app`; the built APK, its signing key and a
+fallback `adb` stay untracked in `~/.local/share/phone-mic`. The phone records
+the whole time the service runs. It is off until enabled:
+
+```shell
+systemctl --user enable --now phone-mic
+```
+
 ## T3 Code Nightly desktop
 
 The `bin` package provides the `t3code-nightly` command, desktop launcher, and

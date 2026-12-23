@@ -1,0 +1,12 @@
+[Unit]
+Description=USB phone as a microphone (Phone-Mic)
+After=pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service wireplumber.service
+
+[Service]
+ExecStart=%h/.local/bin/phone-mic
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
