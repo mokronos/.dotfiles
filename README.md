@@ -93,6 +93,13 @@ Arch package disables T3's built-in Linux updater.
 
 Skills live in `skills/`. `./install` symlinks each one to `~/.agents/skills/<name>`, where Codex and OpenCode load it, and links `~/.claude/skills/<name>` to that for Claude Code. Edits in the repo apply immediately.
 
+## Claude Code settings
+
+Claude Code rewrites `~/.claude/settings.json` itself (model, plugins), so it is
+not symlinked. `./install` (or `./install sync-claude`) merges
+`claude/settings.json` into it: the tracked keys win, other keys stay. Arrays
+such as `permissions.deny` are replaced, not combined.
+
 # install neovim
 
 Either from source or just (swap version):
