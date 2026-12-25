@@ -27,6 +27,7 @@ CRITICAL_FOLDERS=(hypr)
 
 # Packages this PC doesn't want, one name per line in the untracked skip.local.
 # "omarchy" skips copying the Omarchy shell config and its workspaces plugin.
+# "claude" skips merging claude/settings.json into ~/.claude/settings.json.
 SKIP=()
 if [[ -f "$DOTFILES/skip.local" ]]; then
   mapfile -t SKIP < <(grep -vE '^[[:space:]]*(#|$)' "$DOTFILES/skip.local")
@@ -96,6 +97,17 @@ link_skills() {
   done
 }
 
+merge_claude_settings() {
+  local target="$HOME/.claude/settings.json"
+  local current="{}"
+  if [[ -e "$target" ]]; then
+    current="$(<"$target")"
+  fi
+  mkdir -p "$HOME/.claude"
+  jq -s '.[0] * .[1]' <(printf '%s' "$current") "$DOTFILES/claude/settings.json" > "$target.tmp"
+  mv "$target.tmp" "$target"
+}
+
 apply_all() {
   local dry_run="${1:-false}"
   local folder
@@ -120,6 +132,9 @@ apply_all() {
 
   if [[ "$dry_run" != "true" ]]; then
     link_skills
+    if ! is_skipped claude; then
+      merge_claude_settings
+    fi
 
     if command -v herdr >/dev/null 2>&1; then
       if ! herdr plugin list --json | jq -e '.result.plugins[] | select(.plugin_id == "herdr-automatic-rename" and .source.resolved_commit == "29db272b3d53a92a0773ce0798b3b3498c3ae42d")' >/dev/null; then
@@ -185,10 +200,12 @@ adopt_folder() {
   stow --adopt "$folder"
 }
 
-if ! command -v stow >/dev/null 2>&1; then
-  echo "error: stow is not installed" >&2
-  exit 1
-fi
+for tool in stow jq; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "error: $tool is not installed" >&2
+    exit 1
+  fi
+done
 
 pushd "$DOTFILES" >/dev/null
 
@@ -210,6 +227,9 @@ case "$MODE" in
   sync-omarchy)
     sync_omarchy
     ;;
+  sync-claude)
+    merge_claude_settings
+    ;;
   sync-bin)
     bash "$DOTFILES/migrate-local-bin"
     run_stow bin
@@ -225,7 +245,7 @@ case "$MODE" in
     done
     ;;
   *)
-    echo "usage: ./install [install|dry-run|clean|sync-omarchy|sync-bin|adopt <folder> ...]" >&2
+    echo "usage: ./install [install|dry-run|clean|sync-omarchy|sync-claude|sync-bin|adopt <folder> ...]" >&2
     exit 1
     ;;
 esac
