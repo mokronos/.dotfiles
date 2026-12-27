@@ -207,6 +207,12 @@ a suitable USB-C-to-A data adapter to isolate the expansion card.
 
 Skills live in `skills/`. `./install` symlinks each one to `~/.agents/skills/<name>`, where Codex and OpenCode load it, and links `~/.claude/skills/<name>` to that for Claude Code. Edits in the repo apply immediately.
 
+## Agent instructions
+
+`agents/AGENTS.md` holds the global instructions for every coding agent. Edit
+only that file. `./install` (or `./install sync-agents`) links it to where
+Claude Code, Codex, OpenCode and Pi read it; later edits apply without a sync.
+
 ## Claude Code settings
 
 Claude Code rewrites `~/.claude/settings.json` itself (model, plugins), so it is
