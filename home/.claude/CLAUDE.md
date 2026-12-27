@@ -1,3 +1,1 @@
-# CLAUDE.md
-
-@~/.codex/AGENTS.md
+../../agents/AGENTS.md

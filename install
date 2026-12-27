@@ -76,6 +76,24 @@ link_skills() {
   done
 }
 
+link_agent_instructions() {
+  local target
+  local targets=(
+    "$HOME/.codex/AGENTS.md"
+    "$HOME/.config/opencode/AGENTS.md"
+    "$HOME/.pi/agent/AGENTS.md"
+  )
+
+  for target in "${targets[@]}"; do
+    if [[ -e "$target" && ! -L "$target" ]]; then
+      echo "error: $target exists and is not a symlink" >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname "$target")"
+    ln -sfn "$DOTFILES/agents/AGENTS.md" "$target"
+  done
+}
+
 merge_claude_settings() {
   local target="$HOME/.claude/settings.json"
   local current="{}"
@@ -110,6 +128,7 @@ apply_all() {
 
   if [[ "$dry_run" != "true" ]]; then
     link_skills
+    link_agent_instructions
     merge_claude_settings
 
     if command -v herdr >/dev/null 2>&1; then
@@ -203,6 +222,10 @@ case "$MODE" in
   sync-omarchy)
     sync_omarchy
     ;;
+  sync-agents)
+    run_stow home
+    link_agent_instructions
+    ;;
   sync-claude)
     merge_claude_settings
     ;;
@@ -221,7 +244,7 @@ case "$MODE" in
     done
     ;;
   *)
-    echo "usage: ./install [install|dry-run|clean|sync-omarchy|sync-claude|sync-bin|adopt <folder> ...]" >&2
+    echo "usage: ./install [install|dry-run|clean|sync-omarchy|sync-agents|sync-claude|sync-bin|adopt <folder> ...]" >&2
     exit 1
     ;;
 esac
