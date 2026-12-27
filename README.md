@@ -214,6 +214,10 @@ not symlinked. `./install` (or `./install sync-claude`) merges
 `claude/settings.json` into it: the tracked keys win, other keys stay. Arrays
 such as `permissions.deny` are replaced, not combined.
 
+The same step points Claude Code's temp folder at `~/.cache/claude-code` instead
+of the RAM-backed `/tmp`, and enables the systemd user timer that deletes files
+there after 14 days untouched (`claude/user-tmpfiles.conf`).
+
 # install neovim
 
 Either from source or just (swap version):

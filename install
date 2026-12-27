@@ -27,7 +27,7 @@ CRITICAL_FOLDERS=(hypr)
 
 # Packages this PC doesn't want, one name per line in the untracked skip.local.
 # "omarchy" skips copying the Omarchy shell config and its workspaces plugin.
-# "claude" skips merging claude/settings.json into ~/.claude/settings.json.
+# "claude" skips the Claude Code settings and temp folder cleanup.
 SKIP=()
 if [[ -f "$DOTFILES/skip.local" ]]; then
   mapfile -t SKIP < <(grep -vE '^[[:space:]]*(#|$)' "$DOTFILES/skip.local")
@@ -104,8 +104,20 @@ merge_claude_settings() {
     current="$(<"$target")"
   fi
   mkdir -p "$HOME/.claude"
-  jq -s '.[0] * .[1]' <(printf '%s' "$current") "$DOTFILES/claude/settings.json" > "$target.tmp"
+  jq -s --arg tmpdir "$HOME/.cache/claude-code" \
+    '.[0] * .[1] | .env.CLAUDE_CODE_TMPDIR = $tmpdir' \
+    <(printf '%s' "$current") "$DOTFILES/claude/settings.json" > "$target.tmp"
   mv "$target.tmp" "$target"
+}
+
+enable_claude_tmp_cleanup() {
+  install -Dm644 "$DOTFILES/claude/user-tmpfiles.conf" "$HOME/.config/user-tmpfiles.d/claude-code.conf"
+  systemctl --user enable --now systemd-tmpfiles-clean.timer
+}
+
+sync_claude() {
+  merge_claude_settings
+  enable_claude_tmp_cleanup
 }
 
 apply_all() {
@@ -133,7 +145,7 @@ apply_all() {
   if [[ "$dry_run" != "true" ]]; then
     link_skills
     if ! is_skipped claude; then
-      merge_claude_settings
+      sync_claude
     fi
 
     if command -v herdr >/dev/null 2>&1; then
@@ -228,7 +240,7 @@ case "$MODE" in
     sync_omarchy
     ;;
   sync-claude)
-    merge_claude_settings
+    sync_claude
     ;;
   sync-bin)
     bash "$DOTFILES/migrate-local-bin"
