@@ -1,1 +1,1 @@
-../../agents/AGENTS.md
+../../agents/base.AGENTS.md

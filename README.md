@@ -95,7 +95,7 @@ Skills live in `skills/`. `./install` symlinks each one to `~/.agents/skills/<na
 
 ## Agent instructions
 
-`agents/AGENTS.md` holds the global instructions for every coding agent. Edit
+`agents/base.AGENTS.md` holds the global instructions for every coding agent. Edit
 only that file. `./install` (or `./install sync-agents`) links it to where
 Claude Code, Codex, OpenCode and Pi read it; later edits apply without a sync.
 

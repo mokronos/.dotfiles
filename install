@@ -90,7 +90,7 @@ link_agent_instructions() {
       exit 1
     fi
     mkdir -p "$(dirname "$target")"
-    ln -sfn "$DOTFILES/agents/AGENTS.md" "$target"
+    ln -sfn "$DOTFILES/agents/base.AGENTS.md" "$target"
   done
 }
 
