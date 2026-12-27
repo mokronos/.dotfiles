@@ -23,5 +23,3 @@ This repository is public, including every branch and commit message. Never comm
 3. Keep the resulting configuration change synced with `~/.dotfiles`.
 4. Commit and push the change from the dotfiles repository.
 5. For generally applicable changes, cherry-pick the commit onto the other branch and push it there too. Keep machine-specific changes on their target branch only.
-
-This skill is for the user's computer and environment configuration. If a setting belongs to an individual software project, follow that project's own instructions instead.
