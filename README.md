@@ -91,7 +91,9 @@ Arch package disables T3's built-in Linux updater.
 
 ## Install agent skills
 
-Skills live in `skills/`. `./install` symlinks each one to `~/.agents/skills/<name>`, where Codex and OpenCode load it, and links `~/.claude/skills/<name>` to that for Claude Code. Edits in the repo apply immediately.
+Only `config-dotfiles`, the skill about this repo, lives here in `skills/`. All other skills live in [mokronos/skills](https://github.com/mokronos/skills), whose README has the install commands.
+
+`./install` symlinks the skill here to `~/.agents/skills/config-dotfiles`, where Codex and OpenCode load it, and links `~/.claude/skills/config-dotfiles` to that for Claude Code. Edits in the repo apply immediately.
 
 ## Agent instructions
 
